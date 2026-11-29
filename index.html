@@ -79,7 +79,7 @@
       <label>备注 <input id="fNote" placeholder="如 Q4 5% 需在 12/14 前激活"></label>
       <button class="btn" type="submit">添加这张卡</button>
     </form>
-    <p style="margin-top:10px"><button class="btn ghost" id="loadSample" type="button">一键载入常用卡模板（美版主流卡）</button></p>
+    <p style="margin-top:10px"><button class="btn ghost" id="loadSample" type="button">重新载入我的 7 张卡</button></p>
   </section>
 
   <section>
@@ -107,12 +107,13 @@ const CATS = [
   {k:'other', n:'🧾 其他', d:'以上都不是'},
 ];
 const SAMPLE = [
-  {name:'Chase Freedom Flex', last4:'', best:'超市 5%（季度激活）', due:'', note:'Q4 2026：超市+餐饮 5%，12/14 前激活'},
-  {name:'Chase Freedom Unlimited', last4:'', best:'餐饮 3%、药店 3%', due:'', note:'其他消费 1.5%'},
-  {name:'BOA Customized Cash', last4:'', best:'自选 3%（如网上购物）', due:'', note:'3% 类别每月可改一次；超市 2%'},
-  {name:'BOA Unlimited Cash', last4:'', best:'全部消费 1.5%', due:'', note:'无脑刷兜底'},
-  {name:'Chase Sapphire Reserve', last4:'', best:'旅行 8x、餐饮 3x', due:'', note:'年费 $795，$300 旅行报销'},
-  {name:'Amex Platinum', last4:'', best:'机票 5x、酒店 5x', due:'', note:'年费 $895，迎新需 6 个月刷满 $12,000'},
+  {name:'Chase Freedom Flex', last4:'6298', best:'超市 5%、餐饮 5%（季度激活）', due:'13', note:'Q4 2026：超市+餐饮 5%，12/14 前激活；餐饮叠加后共 7%。已开自动还款'},
+  {name:'Chase Freedom Unlimited', last4:'1101', best:'餐饮 3%、药店 3%、旅行 5%', due:'11', note:'其他消费 1.5%；旅行需经 Chase Travel 订。已开自动还款'},
+  {name:'Chase Slate', last4:'7761', best:'无返现，别用来消费', due:'25', note:'只有免息分期/余额转移功能，刷它一分钱不赚。已开自动还款'},
+  {name:'BOA Customized Cash', last4:'2662', best:'网上购物 3%、超市 2%', due:'', note:'3% 类别已选网上购物；3%+2% 每季度上限 $2,500 消费'},
+  {name:'BOA Unlimited Cash', last4:'9486', best:'全部消费 1.5%', due:'', note:'无脑刷兜底卡'},
+  {name:'U.S. Bank', last4:'9143', best:'待确认', due:'10', note:'卡名待确认，告诉火火卡名后更新返现规则'},
+  {name:'U.S. Bank', last4:'1680', best:'待确认', due:'', note:'卡名待确认，告诉火火卡名后更新返现规则'},
 ];
 const CHECKS = [
   {id:'flex-q', t:'Freedom Flex 季度 5% 激活', s:'每季度类别不同，Chase App 里点“Activate”；激活后可追溯当季第一天起的消费'},
@@ -121,7 +122,8 @@ const CHECKS = [
   {id:'autopay', t:'所有卡检查自动还款', s:'确认每张卡都开了自动还款，避免忘还产生利息和逾期'},
 ];
 let cards = JSON.parse(localStorage.getItem('ct_cards') || '[]');
-let done = JSON.parse(localStorage.getItem('ct_checks') || '{}');
+if(!cards.length){ cards = SAMPLE.map(s => ({...s})); localStorage.setItem('ct_cards', JSON.stringify(cards)); }
+let done = JSON.parse(localStorage.getItem('ct_checks') || '{"boa-cat":true}');
 const save = () => { localStorage.setItem('ct_cards', JSON.stringify(cards)); localStorage.setItem('ct_checks', JSON.stringify(done)); };
 
 function renderCats(){
