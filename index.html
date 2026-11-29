@@ -112,19 +112,19 @@ const SAMPLE = [
   {name:'Chase Slate', last4:'7761', best:'无返现，别用来消费', due:'25', note:'只有免息分期/余额转移功能，刷它一分钱不赚。已开自动还款'},
   {name:'BOA Customized Cash', last4:'2662', best:'网上购物 3%、超市 2%', due:'11', note:'3% 类别已选网上购物；3%+2% 每季度上限 $2,500 消费。已开自动还款，每月 11 号还全额'},
   {name:'BOA Unlimited Cash', last4:'9486', best:'全部消费 1.5%', due:'19', note:'无脑刷兜底卡。已开自动还款，提前 1 天还全额'},
-  {name:'U.S. Bank Cash+', last4:'9143', best:'自选两类 5%、自选一类 2%', due:'10', note:'每季度自选两类 5%（首 $2,000）、一类 2%，其余 1%；Q4 类别还没选，需尽快激活。奖励余额 $131.97。已开自动还款，12/9 扣 $245.97'},
+  {name:'U.S. Bank Cash+', last4:'9143', best:'电子产品店 5%、快餐 5%、加油 2%', due:'10', note:'Q4（10–12 月）已激活锁定：5% 电子产品店、5% 快餐、2% 加油站；每季度 5% 上限 $2,000。奖励余额 $131.97。已开自动还款，12/9 扣 $245.97'},
   {name:'U.S. Bank Smartly', last4:'1680', best:'全部消费 2%，最高可到 4%', due:'10', note:'每笔 2% 无上限；Smartly 账户余额达 $100,000+ 时合计 4%。奖励余额 5,989 points'},
 ];
 const CHECKS = [
   {id:'flex-q', t:'Freedom Flex 季度 5% 激活', s:'每季度类别不同，Chase App 里点“Activate”；激活后可追溯当季第一天起的消费'},
   {id:'boa-cat', t:'BOA Customized 3% 类别确认', s:'确认选的是你花最多的类别（网购/加油/餐饮等），每月可改一次'},
-  {id:'usb-cash', t:'U.S. Bank Cash+ 季度 5% 激活', s:'每季度选两个 5% 类别 + 一个 2% 类别；Q4（10–12 月）的类别你还没选，页面显示 Activate now，尽快选'},
+  {id:'usb-cash', t:'U.S. Bank Cash+ 季度 5% 激活', s:'Q4（10–12 月）已选好并锁定：5% 电子产品店、5% 快餐、2% 加油站；下个季度（2027 Q1）记得 12 月底再来选一次'},
   {id:'usb-smartly', t:'Smartly 2% 是否吃满', s:'Smartly 卡本身 2% 无上限；账户余额够 $100,000+ 时合计 4%，先确认你的 Smartly 余额在哪个档'},
   {id:'autopay', t:'所有卡检查自动还款', s:'7 张卡中 6 张已确认开了自动还款（3 张 Chase、2 张 BOA、U.S. Bank Cash+）；Smartly 1680 当前欠 $0，暂无待还款项'},
 ];
 let cards = JSON.parse(localStorage.getItem('ct_cards') || '[]');
 if(!cards.length){ cards = SAMPLE.map(s => ({...s})); localStorage.setItem('ct_cards', JSON.stringify(cards)); }
-let done = JSON.parse(localStorage.getItem('ct_checks') || '{"boa-cat":true}');
+let done = JSON.parse(localStorage.getItem('ct_checks') || '{"boa-cat":true,"usb-cash":true}');
 const save = () => { localStorage.setItem('ct_cards', JSON.stringify(cards)); localStorage.setItem('ct_checks', JSON.stringify(done)); };
 
 function renderCats(){
@@ -146,7 +146,7 @@ function renderCats(){
 }
 function score(c, k){
   const b = (c.best||'').toLowerCase();
-  const map = {dining:['餐饮','dining','餐厅'], grocery:['超市','grocery'], online:['网购','网上购物','online','amazon'], gas:['加油','gas'], travel:['旅行','travel','机票','酒店'], drug:['药店','drug'], other:['1.5%','全部']};
+  const map = {dining:['餐饮','dining','餐厅','快餐'], grocery:['超市','grocery'], online:['网购','网上购物','online','amazon','电子'], gas:['加油','gas'], travel:['旅行','travel','机票','酒店'], drug:['药店','drug'], other:['1.5%','全部']};
   for(const w of (map[k]||[])) if(b.includes(w)) return 5;
   if(b.includes('1.5%') || b.includes('全部')) return 2;
   return 1;
