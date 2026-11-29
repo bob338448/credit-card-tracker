@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>信用卡管理 · Card Tracker</title>
+<meta name="description" content="管好每一张信用卡：哪张刷哪类消费最划算、还款日提醒、季度激活清单。数据只存在你自己的手机里。">
+<meta name="theme-color" content="#0f172a">
+<link rel="manifest" href="manifest.json">
+<style>
+  :root{--bg:#f1f5f9;--card:#fff;--ink:#0f172a;--mut:#64748b;--line:#e2e8f0;--acc:#2563eb;--green:#16a34a;--red:#dc2626;--amber:#d97706}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);padding-bottom:90px}
+  header{background:#0f172a;color:#fff;padding:28px 20px 20px}
+  header h1{font-size:22px}
+  header p{color:#94a3b8;font-size:13px;margin-top:6px;line-height:1.6}
+  main{max-width:640px;margin:0 auto;padding:16px}
+  section{background:var(--card);border-radius:16px;padding:18px;margin-bottom:14px;box-shadow:0 1px 3px rgba(15,23,42,.06)}
+  h2{font-size:16px;margin-bottom:4px}
+  .sub{color:var(--mut);font-size:12.5px;line-height:1.6;margin-bottom:12px}
+  .cat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .cat{border:1px solid var(--line);border-radius:12px;padding:12px;background:#f8fafc;cursor:pointer;text-align:left;font-size:14px}
+  .cat.sel{border-color:var(--acc);background:#eff6ff}
+  .cat b{display:block;font-size:14px}
+  .cat span{color:var(--mut);font-size:12px}
+  .pick{margin-top:12px;border-radius:12px;padding:14px;background:#f0fdf4;border:1px solid #bbf7d0;display:none}
+  .pick.show{display:block}
+  .pick b{color:var(--green);font-size:15px}
+  .pick p{font-size:13px;color:#334155;margin-top:4px;line-height:1.6}
+  .card-row{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px}
+  .card-row .top{display:flex;justify-content:space-between;align-items:center}
+  .card-row .name{font-weight:700;font-size:15px}
+  .card-row .mask{color:var(--mut);font-size:12px}
+  .card-row .meta{font-size:13px;color:#334155;margin-top:8px;line-height:1.8}
+  .tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:99px;background:#eff6ff;color:var(--acc);margin-right:4px}
+  .tag.warn{background:#fef3c7;color:var(--amber)}
+  .tag.due{background:#fee2e2;color:var(--red)}
+  .del{background:none;border:none;color:var(--red);font-size:13px;cursor:pointer}
+  form{display:grid;gap:8px}
+  input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px;background:#fff}
+  label{font-size:12.5px;color:var(--mut)}
+  .btn{background:var(--acc);color:#fff;border:none;border-radius:10px;padding:12px;font-size:15px;font-weight:600;cursor:pointer;width:100%}
+  .btn.ghost{background:#f1f5f9;color:var(--ink)}
+  .check{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
+  .check:last-child{border-bottom:none}
+  .check input{width:20px;height:20px;margin-top:2px;accent-color:var(--green)}
+  .check b{font-size:14px;display:block}
+  .check span{font-size:12.5px;color:var(--mut);line-height:1.5}
+  .check.done b{text-decoration:line-through;color:var(--mut)}
+  .empty{color:var(--mut);font-size:13px;text-align:center;padding:18px 0}
+  footer{text-align:center;color:var(--mut);font-size:12px;line-height:1.8;padding:8px 20px}
+  .privacy{background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:12px 14px;font-size:12.5px;color:#92400e;line-height:1.7;margin-bottom:14px}
+</style>
+</head>
+<body>
+<header>
+  <h1>💳 信用卡管理</h1>
+  <p>哪张卡刷哪类消费最划算 · 还款日提醒 · 季度激活清单<br>数据只保存在你自己的手机浏览器里，不上传到任何服务器。</p>
+</header>
+<main>
+  <div class="privacy">🔒 隐私提示：这里填的卡片信息只存在你这台设备上。分享给别人时，他们看到的是空白模板，需要自己填自己的卡。</div>
+
+  <section>
+    <h2>今天刷什么？</h2>
+    <p class="sub">点一个消费类别，告诉你用哪张卡返现最高。</p>
+    <div class="cat-grid" id="cats"></div>
+    <div class="pick" id="pick"></div>
+  </section>
+
+  <section>
+    <h2>我的卡片</h2>
+    <p class="sub">先添加你的卡，推荐和还款提醒才会准。只填尾号四位，不要填完整卡号。</p>
+    <div id="cards"></div>
+    <form id="addForm">
+      <label>卡片名称 <input id="fName" placeholder="如 Freedom Flex" required></label>
+      <label>尾号四位 <input id="fLast4" inputmode="numeric" maxlength="4" placeholder="6298"></label>
+      <label>最划算的消费类别 <input id="fBest" placeholder="如 超市 5%、餐饮 5%"></label>
+      <label>每月还款日 <input id="fDue" type="number" min="1" max="31" placeholder="如 13"></label>
+      <label>备注 <input id="fNote" placeholder="如 Q4 5% 需在 12/14 前激活"></label>
+      <button class="btn" type="submit">添加这张卡</button>
+    </form>
+    <p style="margin-top:10px"><button class="btn ghost" id="loadSample" type="button">一键载入常用卡模板（美版主流卡）</button></p>
+  </section>
+
+  <section>
+    <h2>还款提醒</h2>
+    <p class="sub">按还款日排序，临近的排在前面。</p>
+    <div id="dues"></div>
+  </section>
+
+  <section>
+    <h2>季度激活清单</h2>
+    <p class="sub">很多卡的 5% 类别每季度都要手动激活一次，勾掉已完成的。</p>
+    <div id="checks"></div>
+  </section>
+</main>
+<footer>Card Tracker · 数据仅保存在本机 · 返现规则以各银行官网为准</footer>
+
+<script>
+const CATS = [
+  {k:'dining', n:'🍽️ 餐饮', d:'餐厅、外卖'},
+  {k:'grocery', n:'🛒 超市', d:'超市买菜'},
+  {k:'online', n:'🛍️ 网购', d:'Amazon 等线上购物'},
+  {k:'gas', n:'⛽ 加油', d:'加油站'},
+  {k:'travel', n:'✈️ 旅行', d:'机票酒店'},
+  {k:'drug', n:'💊 药店', d:'CVS、Walgreens'},
+  {k:'other', n:'🧾 其他', d:'以上都不是'},
+];
+const SAMPLE = [
+  {name:'Chase Freedom Flex', last4:'', best:'超市 5%（季度激活）', due:'', note:'Q4 2026：超市+餐饮 5%，12/14 前激活'},
+  {name:'Chase Freedom Unlimited', last4:'', best:'餐饮 3%、药店 3%', due:'', note:'其他消费 1.5%'},
+  {name:'BOA Customized Cash', last4:'', best:'自选 3%（如网上购物）', due:'', note:'3% 类别每月可改一次；超市 2%'},
+  {name:'BOA Unlimited Cash', last4:'', best:'全部消费 1.5%', due:'', note:'无脑刷兜底'},
+  {name:'Chase Sapphire Reserve', last4:'', best:'旅行 8x、餐饮 3x', due:'', note:'年费 $795，$300 旅行报销'},
+  {name:'Amex Platinum', last4:'', best:'机票 5x、酒店 5x', due:'', note:'年费 $895，迎新需 6 个月刷满 $12,000'},
+];
+const CHECKS = [
+  {id:'flex-q', t:'Freedom Flex 季度 5% 激活', s:'每季度类别不同，Chase App 里点“Activate”；激活后可追溯当季第一天起的消费'},
+  {id:'boa-cat', t:'BOA Customized 3% 类别确认', s:'确认选的是你花最多的类别（网购/加油/餐饮等），每月可改一次'},
+  {id:'usb-cash', t:'U.S. Bank Cash+ 季度 5% 激活', s:'每季度选两个 5% 类别 + 一个 2% 类别，别忘了激活'},
+  {id:'autopay', t:'所有卡检查自动还款', s:'确认每张卡都开了自动还款，避免忘还产生利息和逾期'},
+];
+let cards = JSON.parse(localStorage.getItem('ct_cards') || '[]');
+let done = JSON.parse(localStorage.getItem('ct_checks') || '{}');
+const save = () => { localStorage.setItem('ct_cards', JSON.stringify(cards)); localStorage.setItem('ct_checks', JSON.stringify(done)); };
+
+function renderCats(){
+  document.getElementById('cats').innerHTML = CATS.map(c =>
+    `<button class="cat" data-k="${c.k}"><b>${c.n}</b><span>${c.d}</span></button>`).join('');
+  document.querySelectorAll('.cat').forEach(b => b.onclick = () => {
+    document.querySelectorAll('.cat').forEach(x => x.classList.remove('sel'));
+    b.classList.add('sel');
+    const k = b.dataset.k;
+    const best = cards.filter(c => (c.best||'').length);
+    const pick = document.getElementById('pick');
+    if(!cards.length){ pick.className='pick show'; pick.innerHTML = `<b>先添加你的卡</b><p>在下面“我的卡片”里加一张卡，再回来点类别，我才能按你的卡推荐。</p>`; return; }
+    const scored = cards.map(c => ({c, s: score(c, k)})).sort((a,b)=>b.s-a.s);
+    const top = scored[0].c, second = scored[1] ? scored[1].c : null;
+    pick.className='pick show';
+    pick.innerHTML = `<b>首选：${esc(top.name)}${top.last4?' ···'+esc(top.last4):''}</b><p>${esc(top.best||'')} ${top.note?'<br>'+esc(top.note):''}</p>` +
+      (second ? `<p style="margin-top:6px">备选：${esc(second.name)}（${esc(second.best||'无特别返现')}）</p>` : '');
+  });
+}
+function score(c, k){
+  const b = (c.best||'').toLowerCase();
+  const map = {dining:['餐饮','dining','餐厅'], grocery:['超市','grocery'], online:['网购','网上购物','online','amazon'], gas:['加油','gas'], travel:['旅行','travel','机票','酒店'], drug:['药店','drug'], other:['1.5%','全部']};
+  for(const w of (map[k]||[])) if(b.includes(w)) return 5;
+  if(b.includes('1.5%') || b.includes('全部')) return 2;
+  return 1;
+}
+function esc(s){ return String(s||'').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+function renderCards(){
+  const el = document.getElementById('cards');
+  if(!cards.length){ el.innerHTML = '<div class="empty">还没有卡，添加第一张吧</div>'; return; }
+  el.innerHTML = cards.map((c,i) => `<div class="card-row">
+    <div class="top"><span class="name">${esc(c.name)}</span><span><span class="mask">${c.last4?'··· '+esc(c.last4):''}</span> <button class="del" data-i="${i}">删除</button></span></div>
+    <div class="meta">${c.best?`<span class="tag">${esc(c.best)}</span>`:''}${c.due?`<span class="tag due">每月 ${esc(c.due)} 号还款</span>`:''}${c.note?`<br>${esc(c.note)}`:''}</div>
+  </div>`).join('');
+  el.querySelectorAll('.del').forEach(b => b.onclick = () => { cards.splice(+b.dataset.i,1); save(); renderAll(); });
+}
+function renderDues(){
+  const el = document.getElementById('dues');
+  const withDue = cards.filter(c=>c.due).sort((a,b)=>+a.due-+b.due);
+  if(!withDue.length){ el.innerHTML = '<div class="empty">添加卡时填上还款日，这里会按日期排好提醒你</div>'; return; }
+  const today = new Date().getDate();
+  el.innerHTML = withDue.map(c => {
+    const d = +c.due, left = d >= today ? d - today : d + 30 - today;
+    return `<div class="check"><div><b>${esc(c.name)}${c.last4?' ···'+esc(c.last4):''} — 每月 ${d} 号</b><span>${left===0?'今天就是还款日':left<=3?'还有 '+left+' 天，快到了':'还有 '+left+' 天'}</span></div></div>`;
+  }).join('');
+}
+function renderChecks(){
+  document.getElementById('checks').innerHTML = CHECKS.map(c =>
+    `<label class="check ${done[c.id]?'done':''}"><input type="checkbox" data-id="${c.id}" ${done[c.id]?'checked':''}><span><b>${c.t}</b><span>${c.s}</span></span></label>`).join('');
+  document.querySelectorAll('#checks input').forEach(cb => cb.onchange = () => { done[cb.dataset.id]=cb.checked; save(); renderChecks(); });
+}
+function renderAll(){ renderCats(); renderCards(); renderDues(); renderChecks(); }
+document.getElementById('addForm').addEventListener('submit', e => {
+  e.preventDefault();
+  cards.push({name:document.getElementById('fName').value.trim(), last4:document.getElementById('fLast4').value.trim(), best:document.getElementById('fBest').value.trim(), due:document.getElementById('fDue').value.trim(), note:document.getElementById('fNote').value.trim()});
+  save(); e.target.reset(); renderAll();
+});
+document.getElementById('loadSample').onclick = () => {
+  if(cards.length && !confirm('已有卡片，确定要再加一套常用卡模板吗？')) return;
+  cards = cards.concat(SAMPLE.map(s => ({...s})));
+  save(); renderAll();
+};
+renderAll();
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
+</script>
+</body>
+</html>
