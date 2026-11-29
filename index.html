@@ -94,7 +94,7 @@
     <div id="checks"></div>
   </section>
 </main>
-<footer>Card Tracker · 数据仅保存在本机 · 返现规则以各银行官网为准</footer>
+<footer>Card Tracker · 数据仅保存在本机 · 返现规则以各银行官网为准 · 版本 2026-11-28 v4</footer>
 
 <script>
 const CATS = [
@@ -189,7 +189,7 @@ document.getElementById('loadSample').onclick = () => {
   save(); renderAll();
 };
 renderAll();
-if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
+if('serviceWorker' in navigator){ navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())); }
 </script>
 </body>
 </html>
