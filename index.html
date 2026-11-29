@@ -122,8 +122,9 @@ const CHECKS = [
   {id:'usb-smartly', t:'Smartly 2% 是否吃满', s:'Smartly 卡本身 2% 无上限；账户余额够 $100,000+ 时合计 4%，先确认你的 Smartly 余额在哪个档'},
   {id:'autopay', t:'所有卡检查自动还款', s:'7 张卡中 6 张已确认开了自动还款（3 张 Chase、2 张 BOA、U.S. Bank Cash+）；Smartly 1680 当前欠 $0，暂无待还款项'},
 ];
+const DATA_VERSION = '2026-11-28-v4';
 let cards = JSON.parse(localStorage.getItem('ct_cards') || '[]');
-if(!cards.length){ cards = SAMPLE.map(s => ({...s})); localStorage.setItem('ct_cards', JSON.stringify(cards)); }
+if(!cards.length || localStorage.getItem('ct_version') !== DATA_VERSION){ cards = SAMPLE.map(s => ({...s})); localStorage.setItem('ct_cards', JSON.stringify(cards)); localStorage.setItem('ct_version', DATA_VERSION); }
 let done = JSON.parse(localStorage.getItem('ct_checks') || '{"boa-cat":true,"usb-cash":true}');
 const save = () => { localStorage.setItem('ct_cards', JSON.stringify(cards)); localStorage.setItem('ct_checks', JSON.stringify(done)); };
 
@@ -183,8 +184,8 @@ document.getElementById('addForm').addEventListener('submit', e => {
   save(); e.target.reset(); renderAll();
 });
 document.getElementById('loadSample').onclick = () => {
-  if(cards.length && !confirm('已有卡片，确定要再加一套常用卡模板吗？')) return;
-  cards = cards.concat(SAMPLE.map(s => ({...s})));
+  if(cards.length && !confirm('确定要用最新的一套卡片信息替换现在的列表吗？')) return;
+  cards = SAMPLE.map(s => ({...s}));
   save(); renderAll();
 };
 renderAll();
